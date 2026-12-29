@@ -103,7 +103,7 @@ function sendBulk() {
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" /></svg>
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z" /></svg>
     </button>
-    <img class="logo" src="/logo.png" alt="The Breakfast Munch" width="640" height="480">
+    <img class="logo" src="/logo.png" alt="Breakfast Munch" width="640" height="480">
     <h1>Running late for work? Breakfast is sorted.</h1>
     <p>English and African meals, small chops, desserts and fresh juice, ordered in a few taps.</p>
     <button class="gold" @click="jump(menu[0]!.slug)">See the menu</button>
