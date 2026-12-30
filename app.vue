@@ -41,9 +41,28 @@ function toggleTheme() {
   document.documentElement.dataset.theme = theme
   try { localStorage.setItem(THEME, theme) } catch {}
 }
+// Capture the browser's install event early, before the app has loaded
+useHead({ script: [{ innerHTML: "addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__install=e;dispatchEvent(new Event('install-ready'))})" }] })
+const canInstall = ref(false)
+const isIos = ref(false)
+const iosHelp = ref(false)
+async function install() {
+  if (isIos.value) { iosHelp.value = !iosHelp.value; return }
+  const e = (window as any).__install
+  if (!e) return
+  await e.prompt()
+  ;(window as any).__install = null
+  canInstall.value = false
+}
 const bulk = reactive({ type: 'Office and team breakfast', people: 10, date: '', repeat: 'One-off' })
 
 onMounted(async () => {
+  if (!matchMedia('(display-mode: standalone)').matches && !(navigator as any).standalone) {
+    isIos.value = /iphone|ipad|ipod/i.test(navigator.userAgent)
+    canInstall.value = isIos.value || !!(window as any).__install
+    addEventListener('install-ready', () => { canInstall.value = true })
+    addEventListener('appinstalled', () => { canInstall.value = false })
+  }
   const saved = document.documentElement.dataset.theme
   dark.value = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
   if ('serviceWorker' in navigator && !import.meta.dev) navigator.serviceWorker.register('/sw.js')
@@ -103,7 +122,7 @@ function sendBulk() {
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" /></svg>
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z" /></svg>
     </button>
-    <img class="logo" src="/logo.png" alt="Breakfast Munch" width="640" height="480">
+    <img class="logo" src="/logo.png" alt="The Breakfast Munch" width="640" height="480">
     <h1>Running late for work? Breakfast is sorted.</h1>
     <p>English and African meals, small chops, desserts and fresh juice, ordered in a few taps.</p>
     <button class="gold" @click="jump(menu[0]!.slug)">See the menu</button>
@@ -155,6 +174,14 @@ function sendBulk() {
       </form>
     </section>
   </main>
+
+  <div v-if="canInstall && !open" class="fab" :class="{ raised: count }">
+    <p v-if="iosHelp" class="tip" role="status">In Safari, tap Share, then “Add to Home Screen”.</p>
+    <button type="button" aria-label="Download app" @click="install">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>
+      <span aria-hidden="true">Download app</span>
+    </button>
+  </div>
 
   <Transition name="pop">
   <button v-if="count && !open" class="bar primary" @click="open = true">
@@ -267,4 +294,11 @@ body, li, nav, input, select, .hero { transition: background-color .3s, color .3
 }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
 @keyframes up { from { transform: translateY(100%); } }
+.fab { position: fixed; z-index: 3; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); transition: bottom .3s; }
+.fab.raised { bottom: calc(88px + env(safe-area-inset-bottom)); }
+.fab button { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--btn); color: #fff; border: 2px solid var(--gold); box-shadow: 0 8px 20px #0004; }
+.fab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.fab span { position: absolute; right: 68px; white-space: nowrap; padding: 6px 12px; border-radius: 99px; background: var(--ink); color: var(--bg); font-size: .85rem; font-weight: 700; opacity: 0; transform: translateX(8px); pointer-events: none; transition: opacity .2s, transform .2s; }
+.fab button:hover span, .fab button:focus-visible span { opacity: 1; transform: none; }
+.tip { position: absolute; right: 0; bottom: 68px; width: 220px; padding: 12px; border-radius: var(--r); background: var(--card); border: 1px solid var(--gold); }
 </style>
