@@ -57,6 +57,20 @@ async function install() {
 const bulk = reactive({ type: 'Office and team breakfast', people: 10, date: '', repeat: 'One-off' })
 
 onMounted(async () => {
+  // Reveal content as it scrolls into view; only hide what is still below the screen
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const observer = new IntersectionObserver(entries => entries.filter(e => e.isIntersecting).forEach((e, n) => {
+      const el = e.target as HTMLElement
+      el.style.animationDelay = `${n * 80}ms`
+      el.classList.replace('wait', 'show')
+      observer.unobserve(el)
+    }), { rootMargin: '0px 0px -40px' })
+    document.querySelectorAll<HTMLElement>('main h2, .banner, main li, #bulk form').forEach(el => {
+      if (el.getBoundingClientRect().top < innerHeight) return
+      el.classList.add('wait')
+      observer.observe(el)
+    })
+  }
   if (!matchMedia('(display-mode: standalone)').matches && !(navigator as any).standalone) {
     isIos.value = /iphone|ipad|ipod/i.test(navigator.userAgent)
     canInstall.value = isIos.value || !!(window as any).__install
@@ -288,9 +302,6 @@ body, li, nav, input, select, .hero { transition: background-color .3s, color .3
   .sheet { animation: up .3s ease-out; }
   .pop-enter-active, .pop-leave-active { transition: transform .3s, opacity .3s; }
   .pop-enter-from, .pop-leave-to { transform: translateY(80px); opacity: 0; }
-  @supports (animation-timeline: view()) {
-    main section h2, .banner { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
-  }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
 @keyframes up { from { transform: translateY(100%); } }
@@ -301,4 +312,6 @@ body, li, nav, input, select, .hero { transition: background-color .3s, color .3
 .fab span { position: absolute; right: 68px; white-space: nowrap; padding: 6px 12px; border-radius: 99px; background: var(--ink); color: var(--bg); font-size: .85rem; font-weight: 700; opacity: 0; transform: translateX(8px); pointer-events: none; transition: opacity .2s, transform .2s; }
 .fab button:hover span, .fab button:focus-visible span { opacity: 1; transform: none; }
 .tip { position: absolute; right: 0; bottom: 68px; width: 220px; padding: 12px; border-radius: var(--r); background: var(--card); border: 1px solid var(--gold); }
+.wait { opacity: 0; }
+.show { animation: rise .6s ease-out backwards; }
 </style>
